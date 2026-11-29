@@ -232,6 +232,24 @@ A containerised, contract-governed memory and retrieval service for AI-native ap
 
 ---
 
+### Foundgine
+
+![Foundgine](screenshots/foundgine.png)
+
+The same rules, applied every time — one shared checkpoint between what an application can do and everything that asks it to, from APIs to AI agents.
+
+**Description:** Business rules copied into each website, API and AI assistant drift apart. With Foundgine you describe entities, relationships and business aliases once, in domain terms kept separate from the database schema. Apps, APIs, GraphQL, workflows and MCP-connected agents then go through the same meaning, validation and permission checks before anything runs. Ambiguous terms prompt a clarification instead of a guess, and agents can request actions but never grant themselves permission. It works with EF Core and JPA rather than replacing them, contains adversarial security test suites run in CI.
+
+**Stack:** C# / .NET 10, Java 27, EF Core, JPA / Hibernate, PostgreSQL, GraphQL, MCP, Temporal; TypeScript, Python and WebAssembly client SDKs; Apache-2.0 licensed
+
+**Builder:** [Foundgine](https://github.com/Foundgine)
+
+**Links:**
+- 🌐 Live: [foundgine.io](https://foundgine.io/)
+- 🐙 GitHub: [Foundgine/Foundgine](https://github.com/Foundgine/Foundgine)
+
+---
+
 ## Quest-based experiences
 
 Products that use game mechanics to get people to take part and finish. Framing work as a quest rather than a goal changes who joins in and whether they see it through.
