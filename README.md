@@ -372,6 +372,23 @@ A gamified object scanning app where you earn "burden" as an unpaid intern.
 
 ---
 
+### One-Keyboard Co-op Lab
+
+![One-Keyboard Co-op Lab](screenshots/one-keyboard-coop-lab.png)
+
+A small AI-assisted browser game for testing a co-op control scheme. One player moves a robot while the other holds keys to raise doors and extend a bridge.
+
+**Description:** Hold A, S and D for the doors and bridge while moving and jumping with the arrow keys. The on-screen counter records the most inputs detected at once. Try the same route on two physical keyboards, note any key combination that drops, then use the pencil button to reassign one key and repeat. In a signed-out Chrome test, remapping the first door from A to J left A inactive, and the run finished with five keys held and zero falls. That browser test checks the control logic. Testing on real hardware can reveal combinations a physical keyboard fails to register.
+
+**Stack:** HTML Canvas, JavaScript, AI-assisted development
+
+**Builder:** PlayDrop Team
+
+**Links:**
+- 🌐 Live: [Try the one-keyboard co-op exercise](https://www.playdrop.ai/create/learn/make-a-co-op-game-on-one-keyboard#playtest)
+
+---
+
 ## Adding Your Project
 
 To add a project to the showcase:
