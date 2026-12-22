@@ -1169,6 +1169,8 @@
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener('close', () => {
     dialogBody.innerHTML = '';
+    // The bookmark belongs to the open card, so closing it clears #id from the address bar.
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     if (opener) opener.focus();
   });
   dialogBody.addEventListener('click', e => {
