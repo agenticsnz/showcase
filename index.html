@@ -484,6 +484,220 @@
     fill: currentColor;
   }
 
+  /* ---- Gallery and list ----
+     Two views of the same categories. The gallery, the default, shows a compact
+     card per project and opens the full card in an overlay; the list is the full
+     cards above. Featured keeps its carousel in both. */
+  .showcase .view-switch {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 1.6rem;
+  }
+  .showcase .view-switch-inner {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    overflow: hidden;
+  }
+  .showcase .view-option {
+    padding: 0.64rem 1.6rem;
+    background: var(--surface);
+    border: 0;
+    font: inherit;
+    font-size: 1.36rem;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .showcase .view-option + .view-option { border-left: 1px solid var(--border); }
+  .showcase .view-option:hover { color: var(--text); }
+  .showcase .view-option[aria-pressed="true"] {
+    background: var(--accent);
+    color: #fff;
+  }
+  .showcase[data-view="gallery"] .grid,
+  .showcase:not([data-view="gallery"]) .gallery { display: none; }
+
+  .showcase .gallery {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 1100px) {
+    .showcase .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .showcase .gcard-item {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    scroll-margin-top: calc(var(--rail-top) + 1.6rem);
+  }
+  .showcase .gcard {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    font: inherit;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  .showcase .gcard:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+    border-color: color-mix(in oklab, var(--accent) 40%, var(--border));
+  }
+  .showcase .gcard-item.is-target .gcard {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 45%, transparent), var(--shadow);
+  }
+  .showcase .gcard-thumb {
+    display: block;
+    aspect-ratio: 16 / 10;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .showcase .gcard-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .showcase .gcard-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0.64rem;
+    padding: 1.44rem 1.6rem 1.6rem;
+  }
+  .showcase .gcard-name {
+    font-size: 1.76rem;
+    font-weight: 725;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .showcase .gcard-tagline {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font-size: 1.44rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .showcase .gcard-builder {
+    margin-top: auto;
+    padding-top: 0.32rem;
+    font-size: 1.28rem;
+    color: var(--muted);
+  }
+
+  /* The overlay: the full card, centred, over a dimmed page. */
+  .showcase .project-dialog {
+    /* The theme's reset zeroes the margin a dialog centres itself with. */
+    margin: auto;
+    width: min(760px, calc(100vw - 32px));
+    max-height: calc(100dvh - 48px);
+    padding: 0;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .showcase .project-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .showcase .project-dialog::backdrop { background: rgb(15 23 42 / 0.6); }
+  .showcase .project-dialog-bar {
+    display: flex;
+    justify-content: flex-end;
+    border-bottom: 1px solid var(--border);
+  }
+  .showcase .project-dialog-close {
+    padding: 1.12rem 1.6rem;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 1.36rem;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .showcase .project-dialog-close:hover { text-decoration: underline; }
+  .showcase .project-dialog-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .showcase .project-dialog article.card {
+    border: 0;
+    border-radius: 0;
+  }
+  .showcase .project-dialog article.card:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  .showcase .project-dialog article.card .thumb {
+    aspect-ratio: auto;
+    max-height: min(380px, 42vh);
+  }
+  .showcase .project-dialog article.card .thumb img {
+    width: auto;
+    max-width: 100%;
+    max-height: min(380px, 42vh);
+    object-fit: contain;
+  }
+  .showcase .project-dialog article.card .anchor { opacity: 1; }
+  .showcase article.card.card--overlay .thumb { order: 0; }
+  .showcase article.card.card--overlay .head {
+    order: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 2.4rem;
+    align-items: start;
+  }
+  .showcase article.card.card--overlay .head .links {
+    margin: 0.4rem 0 0;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .showcase article.card.card--overlay .body { order: 2; }
+  @media (max-width: 600px) {
+    .showcase article.card.card--overlay .head { grid-template-columns: minmax(0, 1fr); }
+    .showcase article.card.card--overlay .head .links {
+      flex-direction: row;
+      align-items: center;
+      margin: 0 0 1.44rem;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .showcase .gallery { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+    .showcase .gcard { flex-direction: row; }
+    .showcase .gcard-thumb {
+      flex: 0 0 112px;
+      aspect-ratio: auto;
+    }
+    .showcase .gcard-body { padding: 1.2rem 1.36rem; }
+    .showcase .gcard-tagline { -webkit-line-clamp: 2; }
+    .showcase .project-dialog {
+      width: 100vw;
+      max-width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+  }
+
   .showcase p.loading, .showcase p.error {
     color: var(--muted);
     padding: 3.2rem 0;
@@ -555,10 +769,25 @@
             <div class="rail-label">Categories</div>
           </nav>
 
-          <div id="content">
-            <p class="loading">Loading projects from README…</p>
+          <div>
+            <div class="view-switch" id="view-switch" hidden>
+              <div class="view-switch-inner" role="group" aria-label="Show projects as">
+                <button type="button" class="view-option" data-view-option="gallery" aria-pressed="true">Gallery</button>
+                <button type="button" class="view-option" data-view-option="list" aria-pressed="false">List</button>
+              </div>
+            </div>
+            <div id="content">
+              <p class="loading">Loading projects from README…</p>
+            </div>
           </div>
         </div>
+
+        <dialog class="project-dialog" id="project-dialog">
+          <div class="project-dialog-bar">
+            <button type="button" class="project-dialog-close" data-dialog-close>Close</button>
+          </div>
+          <div class="project-dialog-body" id="project-dialog-body"></div>
+        </dialog>
 
       </div>
     </div>
@@ -759,7 +988,9 @@
       .replace(/\s+/g, '-');
   }
 
-  function renderCard(project) {
+  // `overlay` is the card as the gallery overlay shows it: same content, but no id,
+  // because the list view holds the card with that id.
+  function renderCard(project, { overlay = false } = {}) {
     const id = project.id ? escapeHtml(project.id) : '';
     const img = project.image
       ? `<div class="thumb"><img src="${escapeHtml(project.image.src)}" alt="${escapeHtml(project.image.alt)}" loading="lazy" /></div>`
@@ -786,10 +1017,30 @@
       return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${prefix}${prefix ? ' ' : ''}${escapeHtml(labelText)}</a>`;
     }).join('');
 
+    // In the overlay the links sit beside the name and tagline, in view as soon as
+    // it opens, and the image leads.
+    if (overlay) {
+      return `
+      <article class="card card--overlay">
+        ${img}
+        <div class="head">
+          <div class="head-title">
+            <h3 id="dialog-title">${escapeHtml(project.name)}<a class="anchor" href="#${id}" data-anchor="${id}" aria-label="Link to ${escapeHtml(project.name)}">#</a></h3>
+            ${project.tagline ? `<p class="tagline">${renderInline(project.tagline)}</p>` : ''}
+          </div>
+          ${linkChips ? `<div class="links">${linkChips}</div>` : ''}
+        </div>
+        <div class="body">
+          <dl class="meta">${rows.join('')}</dl>
+        </div>
+      </article>
+    `;
+    }
+
     return `
       <article class="card"${id ? ` id="${id}"` : ''}>
         <div class="head">
-          <h3>${escapeHtml(project.name)}${id ? `<a class="anchor" href="#${id}" aria-label="Link to ${escapeHtml(project.name)}">#</a>` : ''}</h3>
+          <h3>${escapeHtml(project.name)}${id ? `<a class="anchor" href="#${id}" data-anchor="${id}" aria-label="Link to ${escapeHtml(project.name)}">#</a>` : ''}</h3>
           ${project.tagline ? `<p class="tagline">${renderInline(project.tagline)}</p>` : ''}
         </div>
         ${img}
@@ -799,6 +1050,26 @@
         </div>
       </article>
     `;
+  }
+
+  // A gallery card: thumbnail, name, tagline and builder. Tapping it opens the full
+  // card in the overlay. Named by data-card rather than id, so it never clashes with
+  // the list card that owns the id.
+  function renderGalleryCard(project) {
+    const id = escapeHtml(project.id);
+    const builder = project.fields.builder
+      ? project.fields.builder.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*/g, '')
+      : '';
+    return `<li class="gcard-item" data-card="${id}">
+      <button type="button" class="gcard" data-open="${id}" aria-haspopup="dialog">
+        <span class="gcard-thumb">${project.image ? `<img src="${escapeHtml(project.image.src)}" alt="" loading="lazy" />` : ''}</span>
+        <span class="gcard-body">
+          <span class="gcard-name">${escapeHtml(project.name)}</span>
+          ${project.tagline ? `<span class="gcard-tagline">${escapeHtml(project.tagline.replace(/\*\*|`/g, ''))}</span>` : ''}
+          ${builder ? `<span class="gcard-builder">${escapeHtml(builder)}</span>` : ''}
+        </span>
+      </button>
+    </li>`;
   }
 
   // Give every card a bookmark id from its name, unique across the page
@@ -834,7 +1105,8 @@
       const isFeatured = c.name.toLowerCase() === 'featured';
       const body = isFeatured
         ? renderCarousel(c)
-        : `<div class="grid">${c.projects.map(renderCard).join('')}</div>`;
+        : `<ul class="gallery" aria-label="${escapeHtml(c.name)}">${c.projects.map(renderGalleryCard).join('')}</ul>`
+          + `<div class="grid">${c.projects.map(p => renderCard(p)).join('')}</div>`;
       return `
       <section class="category${isFeatured ? ' featured' : ''}" id="${slugify(c.name)}">
         <header>
@@ -846,21 +1118,87 @@
     `;
     }).join('');
 
+    projectsById.clear();
+    categories.forEach(c => c.projects.forEach(p => projectsById.set(p.id, p)));
+
     initCarousels(content);
     initRailHighlight();
+    initViewSwitch();
     initCardLinks(content);
   }
+
+  // ---- View switch ----
+  const projectsById = new Map();
+  const showcaseEl = document.querySelector('.showcase');
+
+  function setView(view) {
+    showcaseEl.setAttribute('data-view', view);
+    document.querySelectorAll('[data-view-option]').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.viewOption === view)));
+  }
+
+  function initViewSwitch() {
+    let saved = null;
+    try { saved = localStorage.getItem('showcase-view'); } catch (e) {}
+    setView(saved === 'list' ? 'list' : 'gallery');
+    document.getElementById('view-switch').hidden = false;
+    document.querySelectorAll('[data-view-option]').forEach(b => b.addEventListener('click', () => {
+      setView(b.dataset.viewOption);
+      try { localStorage.setItem('showcase-view', b.dataset.viewOption); } catch (e) {}
+    }));
+  }
+
+  // ---- Overlay ----
+  // Escape, Close or a click outside the card closes it, and focus goes back to the
+  // gallery card that opened it.
+  const dialog = document.getElementById('project-dialog');
+  const dialogBody = document.getElementById('project-dialog-body');
+  let opener = null;
+
+  function openProject(id, from) {
+    const project = projectsById.get(id);
+    if (!project || !dialog.showModal) return;
+    dialogBody.innerHTML = renderCard(project, { overlay: true });
+    dialog.setAttribute('aria-labelledby', 'dialog-title');
+    opener = from || null;
+    if (!dialog.open) dialog.showModal();
+    dialogBody.scrollTop = 0;
+  }
+
+  dialog.querySelector('[data-dialog-close]').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => {
+    dialogBody.innerHTML = '';
+    if (opener) opener.focus();
+  });
+  dialogBody.addEventListener('click', e => {
+    const anchor = e.target.closest('[data-anchor]');
+    if (!anchor) return;
+    e.preventDefault();
+    history.replaceState(null, '', `#${anchor.dataset.anchor}`);
+  });
 
   // ---- Card bookmarks ----
   // Clicking or tapping a card puts its #id in the address bar so the link can
   // be copied, without jumping the page. Links, buttons and text selection
   // inside the card keep working as before.
   function markCard(card) {
-    document.querySelectorAll('article.card.is-target').forEach(c => c.classList.remove('is-target'));
+    document.querySelectorAll('.is-target').forEach(c => c.classList.remove('is-target'));
     if (card) card.classList.add('is-target');
   }
 
   function showCard(id, smooth) {
+    // In the gallery, a project outside Featured is found by its gallery card,
+    // and the overlay opens on it.
+    if (id && showcaseEl.getAttribute('data-view') === 'gallery') {
+      const item = document.querySelector(`.gcard-item[data-card="${CSS.escape(id)}"]`);
+      if (item) {
+        markCard(item);
+        item.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+        openProject(id, item.querySelector('[data-open]'));
+        return;
+      }
+    }
     const card = id && document.getElementById(id);
     if (!card || !card.matches('article.card')) { markCard(null); return; }
     const slide = card.closest('.carousel-slide');
@@ -874,6 +1212,13 @@
 
   function initCardLinks(scope) {
     scope.addEventListener('click', e => {
+      const open = e.target.closest('[data-open]');
+      if (open) {
+        history.replaceState(null, '', `#${open.dataset.open}`);
+        markCard(open.parentNode);
+        openProject(open.dataset.open, open);
+        return;
+      }
       const card = e.target.closest('article.card[id]');
       if (!card) return;
       const anchor = e.target.closest('a.anchor');
