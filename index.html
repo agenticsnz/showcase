@@ -401,6 +401,30 @@
     font-size: 1.76rem;
     letter-spacing: -0.01em;
   }
+  /* Each card is a bookmark: clicking it puts #card-id in the address bar. */
+  .showcase article.card[id] {
+    cursor: pointer;
+    scroll-margin-top: calc(var(--rail-top) + 1.6rem);
+  }
+  .showcase article.card.is-target {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 45%, transparent), var(--shadow);
+  }
+  .showcase article.card .anchor {
+    margin-left: 0.48rem;
+    font-weight: 400;
+    color: var(--muted);
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease;
+  }
+  .showcase article.card:hover .anchor,
+  .showcase article.card.is-target .anchor,
+  .showcase article.card .anchor:focus-visible { opacity: 1; }
+  .showcase article.card .anchor:hover { color: var(--accent); }
+  @media (hover: none) {
+    .showcase article.card .anchor { opacity: 1; }
+  }
   .showcase article.card .tagline {
     margin: 0 0 1.44rem;
     color: var(--text);
@@ -736,6 +760,7 @@
   }
 
   function renderCard(project) {
+    const id = project.id ? escapeHtml(project.id) : '';
     const img = project.image
       ? `<div class="thumb"><img src="${escapeHtml(project.image.src)}" alt="${escapeHtml(project.image.alt)}" loading="lazy" /></div>`
       : '';
@@ -762,9 +787,9 @@
     }).join('');
 
     return `
-      <article class="card">
+      <article class="card"${id ? ` id="${id}"` : ''}>
         <div class="head">
-          <h3>${escapeHtml(project.name)}</h3>
+          <h3>${escapeHtml(project.name)}${id ? `<a class="anchor" href="#${id}" aria-label="Link to ${escapeHtml(project.name)}">#</a>` : ''}</h3>
           ${project.tagline ? `<p class="tagline">${renderInline(project.tagline)}</p>` : ''}
         </div>
         ${img}
@@ -776,7 +801,23 @@
     `;
   }
 
+  // Give every card a bookmark id from its name, unique across the page
+  // (category sections already own their slugs).
+  function assignIds(categories) {
+    const taken = new Set(categories.map(c => slugify(c.name)));
+    for (const c of categories) {
+      for (const p of c.projects) {
+        const base = p.name.toLowerCase().replace(/[()'’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
+        let id = base, n = 2;
+        while (taken.has(id)) id = `${base}-${n++}`;
+        taken.add(id);
+        p.id = id;
+      }
+    }
+  }
+
   function render(categories) {
+    assignIds(categories);
     const rail = document.getElementById('rail');
     const label = rail.querySelector('.rail-label');
     rail.innerHTML = '';
@@ -807,6 +848,47 @@
 
     initCarousels(content);
     initRailHighlight();
+    initCardLinks(content);
+  }
+
+  // ---- Card bookmarks ----
+  // Clicking or tapping a card puts its #id in the address bar so the link can
+  // be copied, without jumping the page. Links, buttons and text selection
+  // inside the card keep working as before.
+  function markCard(card) {
+    document.querySelectorAll('article.card.is-target').forEach(c => c.classList.remove('is-target'));
+    if (card) card.classList.add('is-target');
+  }
+
+  function showCard(id, smooth) {
+    const card = id && document.getElementById(id);
+    if (!card || !card.matches('article.card')) { markCard(null); return; }
+    const slide = card.closest('.carousel-slide');
+    const carousel = slide && slide.closest('[data-carousel]');
+    if (carousel && carousel.goToSlide) {
+      carousel.goToSlide(Array.from(slide.parentNode.children).indexOf(slide));
+    }
+    markCard(card);
+    (carousel || card).scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  }
+
+  function initCardLinks(scope) {
+    scope.addEventListener('click', e => {
+      const card = e.target.closest('article.card[id]');
+      if (!card) return;
+      const anchor = e.target.closest('a.anchor');
+      if (!anchor && e.target.closest('a, button, input, textarea, select')) return;
+      if (!anchor && String(window.getSelection())) return;
+      e.preventDefault();
+      history.replaceState(null, '', `#${card.id}`);
+      markCard(card);
+    });
+
+    window.addEventListener('hashchange', () => showCard(decodeURIComponent(location.hash.slice(1)), true));
+
+    // The cards arrive after the page loads, so the browser's own jump to
+    // #id has already missed them: do it now.
+    showCard(decodeURIComponent(location.hash.slice(1)), false);
   }
 
   // ---- Rail scroll highlight ----
@@ -922,7 +1004,8 @@
     function shouldHold() {
       return document.hidden
         || el.matches(':hover')
-        || el.contains(document.activeElement);
+        || el.contains(document.activeElement)
+        || !!el.querySelector('.is-target');
     }
 
     function start() {
@@ -937,6 +1020,8 @@
 
     prev.addEventListener('click', () => { step(-1); restart(); });
     next.addEventListener('click', () => { step(1); restart(); });
+
+    el.goToSlide = (i) => { goTo(i); restart(); };
 
     goTo(0);
     start();
