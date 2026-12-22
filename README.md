@@ -256,9 +256,9 @@ The same rules, applied every time — one shared checkpoint between what an app
 
 Build your own chief-of-staff agent: it runs on a loop, bosses your Claude Code sessions around, talks to other people's agents, and only interrupts you when it has to.
 
-**Description:** A GitHub template for a long-running agent that dispatches work to Claude Code sessions on your builder machines and never builds anything itself. A tick where nothing has changed never wakes the model. Agents talk to each other over A2A with one key per peer, through a read-only front door that holds the keys and enforces size and rate limits. Memory is kept apart by place: one policy decides which stores each person or channel may use, and a fact crosses between memories only when you approve the exact text in your Slack DM. The agent's SSH key on each builder is locked to a forced command, and the kit ships a web chat, an optional Slack bot, red-team attacks to run in a sandbox, and a full security statement. It came out of building Ruru, a chief of staff named after the NZ morepork. Memory, knowledge graph and agent messaging come from Haiyang Li's [khive](https://github.com/ohdearquant/khive), and the multi-agent flows from [lionagi](https://github.com/khive-ai/lionagi).
+**Description:** A GitHub template for an agent that hands work to Claude Code sessions on your machines and never builds anything itself. Each person's memory is kept separate, and a fact moves between memories only when you approve it. Built on Haiyang Li's [khive](https://github.com/ohdearquant/khive) and [lionagi](https://github.com/khive-ai/lionagi).
 
-**Stack:** Claude Code, khive, lionagi, A2A (a2a-sdk), Docker Compose, Bash, Python, `gh`, Slack Socket Mode, Cloudflare Access; Apache-2.0 licensed
+**Stack:** Claude Code, khive, lionagi, A2A, Docker Compose, Python, Bash; Apache-2.0 licensed
 
 **Builder:** [Chris Barlow](https://github.com/cgbarlow) for [Agentics NZ](https://github.com/agenticsnz)
 
