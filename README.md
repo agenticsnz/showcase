@@ -389,6 +389,24 @@ A gamified object scanning app where you earn "burden" as an unpaid intern.
 
 ---
 
+### A Colour
+
+![A Colour](screenshots/a-colour.png)
+
+Pick a colour, get its name. Type a word, get its colour.
+
+**Description:** Names colours from a photo, a live camera or a colour wheel, for people with colour vision deficiency. It also works in reverse, from words like "ocean" or "whero". It runs offline, with no account.
+
+**Stack:** TypeScript, React, Vite, Tailwind CSS, Transformers.js, built with Claude Code
+
+**Builder:** [Georg, preset.nz](https://preset.nz)
+
+**Links:**
+- 🌐 Live: [colours.preset.nz](https://colours.preset.nz)
+- 🐙 GitHub: [preset-nz/a-colour](https://github.com/preset-nz/a-colour)
+
+---
+
 ## Adding Your Project
 
 To add a project to the showcase:
