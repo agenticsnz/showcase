@@ -820,11 +820,48 @@
 <script src="https://agentics.org.nz/assets/built/source.js?v=7fc3363b3f"></script>
 <script defer src="https://cdn.jsdelivr.net/ghost/sodo-search@~1.8/umd/sodo-search.min.js" data-key="ca0fc4d5e50ba69d7bfcdb032b" data-styles="https://cdn.jsdelivr.net/ghost/sodo-search@~1.8/umd/main.css" data-sodo-search="https://agentics.org.nz/" data-locale="en" crossorigin="anonymous"></script>
 
+<script src="showcase-parse.js"></script>
 <script>
 (() => {
-  // ---- README fetch + parse ----
-  const IGNORED_SECTIONS = new Set(['categories', 'adding your project']);
+  const { parseReadme, slugify } = window.ShowcaseParse;
 
+  // ---- Addresses ----
+  // Every project has a share page at p/<id>/ (generated from README.md by
+  // scripts/build-project-pages.js), whose social preview carries that project's
+  // name and screenshot, and which sends visitors on to #<id> here. Opening or
+  // bookmarking a card puts that p/<id>/ address in the address bar, while the
+  // card stays open on this page.
+  //
+  // Once the path is p/<id>/, a relative URL would resolve under it, so: the site
+  // root is taken now, while the path is still the page's own; relative links
+  // and screenshots are resolved against it; and #links go through siteHash.
+  const SITE = new URL('./', location.href);
+  const projectUrl = id => `${SITE.pathname}p/${encodeURIComponent(id)}/`;
+  const resolve = url => /^(#|[a-z][a-z0-9+.-]*:)/i.test(url) ? url : new URL(url, SITE).href;
+
+  document.querySelectorAll('a[href]:not([href^="#"])').forEach(a => {
+    a.setAttribute('href', resolve(a.getAttribute('href')));
+  });
+
+  // Back to the page's own path, then on to the #hash (or none) as a normal
+  // in-page jump, so hashchange and scrolling behave as they always have.
+  function siteHash(hash) {
+    if (location.pathname !== SITE.pathname) {
+      history.replaceState(null, '', SITE.pathname + location.search);
+    }
+    if (hash) location.hash = hash;
+    else if (location.hash) history.replaceState(null, '', SITE.pathname + location.search);
+  }
+
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || location.pathname === SITE.pathname) return;
+    e.preventDefault();
+    siteHash(a.getAttribute('href'));
+  });
+
+  // ---- Render helpers ----
   function escapeHtml(s) {
     return s.replace(/[&<>"']/g, c => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -838,139 +875,9 @@
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text, url) => {
       const external = /^https?:/.test(url);
       const attrs = external ? ' target="_blank" rel="noopener"' : '';
-      return `<a href="${url}"${attrs}>${text}</a>`;
+      return `<a href="${resolve(url)}"${attrs}>${text}</a>`;
     });
     return s;
-  }
-
-  // Split README into logical sections on horizontal rules.
-  function splitSections(md) {
-    // Normalise newlines and split on --- lines.
-    const lines = md.replace(/\r\n/g, '\n').split('\n');
-    const sections = [];
-    let current = [];
-    for (const line of lines) {
-      if (/^\s*---\s*$/.test(line)) {
-        if (current.length) sections.push(current.join('\n'));
-        current = [];
-      } else {
-        current.push(line);
-      }
-    }
-    if (current.length) sections.push(current.join('\n'));
-    return sections;
-  }
-
-  function parseProject(section, category) {
-    const lines = section.split('\n');
-    const first = lines.find(l => l.trim().startsWith('### '));
-    if (!first) return null;
-    const name = first.replace(/^###\s+/, '').trim();
-
-    // Image (first markdown image).
-    const imgMatch = section.match(/!\[([^\]]*)\]\(([^)]+)\)/);
-    const image = imgMatch ? { alt: imgMatch[1], src: imgMatch[2] } : null;
-
-    // Find tagline: first non-empty, non-heading, non-image, non-bold-field line(s).
-    const body = section.replace(first, '').trim();
-    const paragraphs = body.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-
-    let tagline = '';
-    const fields = {};
-    const links = [];
-
-    for (const p of paragraphs) {
-      // Skip pure image paragraphs.
-      if (/^!\[[^\]]*\]\([^)]+\)\s*$/.test(p)) continue;
-
-      // Bold-prefixed field, e.g. **Stack:** ...
-      const fieldMatch = p.match(/^\*\*([^:*]+):\*\*\s*([\s\S]*)$/);
-      if (fieldMatch) {
-        const key = fieldMatch[1].trim().toLowerCase();
-        const value = fieldMatch[2].trim();
-        if (key === 'links') {
-          // The list items may be on subsequent lines within this paragraph.
-          const listLines = value.split('\n').map(l => l.trim()).filter(l => l.startsWith('-'));
-          for (const l of listLines) {
-            const item = l.replace(/^-\s*/, '');
-            const linkMatch = item.match(/^(\S+)\s*(.*?)\[([^\]]+)\]\(([^)\s]+)\)/);
-            if (linkMatch) {
-              links.push({
-                emoji: linkMatch[1],
-                label: (linkMatch[2] || '').replace(/:\s*$/, '').trim(),
-                text: linkMatch[3],
-                url: linkMatch[4],
-              });
-            } else {
-              const fallback = item.match(/\[([^\]]+)\]\(([^)\s]+)\)/);
-              if (fallback) {
-                links.push({ emoji: '', label: '', text: fallback[1], url: fallback[2] });
-              }
-            }
-          }
-          continue;
-        }
-        fields[key] = value;
-        continue;
-      }
-
-      // List-only paragraph (Links: block sometimes separated).
-      if (/^-\s+/.test(p)) {
-        const listLines = p.split('\n').map(l => l.trim()).filter(l => l.startsWith('-'));
-        for (const l of listLines) {
-          const item = l.replace(/^-\s*/, '');
-          const linkMatch = item.match(/^(\S+)\s*(.*?)\[([^\]]+)\]\(([^)\s]+)\)/);
-          if (linkMatch) {
-            links.push({
-              emoji: linkMatch[1],
-              label: (linkMatch[2] || '').replace(/:\s*$/, '').trim(),
-              text: linkMatch[3],
-              url: linkMatch[4],
-            });
-          }
-        }
-        continue;
-      }
-
-      if (!tagline) tagline = p;
-    }
-
-    return { name, category, image, tagline, fields, links };
-  }
-
-  function parse(md) {
-    const sections = splitSections(md);
-    const categories = [];
-    let current = null;
-
-    for (const section of sections) {
-      // Strip fenced code blocks so template snippets inside ``` ``` don't confuse heading detection.
-      const trimmed = section.replace(/```[\s\S]*?```/g, '').trim();
-      if (!trimmed) continue;
-
-      const h2 = trimmed.match(/^##\s+(.+)$/m);
-      const h3 = trimmed.match(/^###\s+(.+)$/m);
-
-      if (h2) {
-        const name = h2[1].trim();
-        if (IGNORED_SECTIONS.has(name.toLowerCase())) {
-          current = null;
-          continue;
-        }
-        const intro = trimmed.replace(h2[0], '').trim();
-        current = { name, intro, projects: [] };
-        categories.push(current);
-        continue;
-      }
-
-      if (h3) {
-        if (!current) continue;
-        const project = parseProject(trimmed, current.name);
-        if (project) current.projects.push(project);
-      }
-    }
-
-    return categories.filter(c => c.projects.length > 0);
   }
 
   // ---- Render ----
@@ -980,12 +887,6 @@
       [arr[i], arr[j]] = [arr[j], arr[i]];
     }
     return arr;
-  }
-
-  function slugify(s) {
-    return s.toLowerCase().trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/\s+/g, '-');
   }
 
   // `overlay` is the card as the gallery overlay shows it: same content, but no id,
@@ -1025,7 +926,7 @@
         ${img}
         <div class="head">
           <div class="head-title">
-            <h3 id="dialog-title">${escapeHtml(project.name)}<a class="anchor" href="#${id}" data-anchor="${id}" aria-label="Link to ${escapeHtml(project.name)}">#</a></h3>
+            <h3 id="dialog-title">${escapeHtml(project.name)}<a class="anchor" href="${escapeHtml(projectUrl(project.id))}" data-anchor="${id}" aria-label="Link to ${escapeHtml(project.name)}">#</a></h3>
             ${project.tagline ? `<p class="tagline">${renderInline(project.tagline)}</p>` : ''}
           </div>
           ${linkChips ? `<div class="links">${linkChips}</div>` : ''}
@@ -1040,7 +941,7 @@
     return `
       <article class="card"${id ? ` id="${id}"` : ''}>
         <div class="head">
-          <h3>${escapeHtml(project.name)}${id ? `<a class="anchor" href="#${id}" data-anchor="${id}" aria-label="Link to ${escapeHtml(project.name)}">#</a>` : ''}</h3>
+          <h3>${escapeHtml(project.name)}${id ? `<a class="anchor" href="${escapeHtml(projectUrl(project.id))}" data-anchor="${id}" aria-label="Link to ${escapeHtml(project.name)}">#</a>` : ''}</h3>
           ${project.tagline ? `<p class="tagline">${renderInline(project.tagline)}</p>` : ''}
         </div>
         ${img}
@@ -1072,23 +973,7 @@
     </li>`;
   }
 
-  // Give every card a bookmark id from its name, unique across the page
-  // (category sections already own their slugs).
-  function assignIds(categories) {
-    const taken = new Set(categories.map(c => slugify(c.name)));
-    for (const c of categories) {
-      for (const p of c.projects) {
-        const base = p.name.toLowerCase().replace(/[()'’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
-        let id = base, n = 2;
-        while (taken.has(id)) id = `${base}-${n++}`;
-        taken.add(id);
-        p.id = id;
-      }
-    }
-  }
-
   function render(categories) {
-    assignIds(categories);
     const rail = document.getElementById('rail');
     const label = rail.querySelector('.rail-label');
     rail.innerHTML = '';
@@ -1169,21 +1054,26 @@
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener('close', () => {
     dialogBody.innerHTML = '';
-    // The bookmark belongs to the open card, so closing it clears #id from the address bar.
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    // The bookmark belongs to the open card, so closing it takes its p/<id>/ (or
+    // #id) out of the address bar.
+    siteHash('');
     if (opener) opener.focus();
   });
   dialogBody.addEventListener('click', e => {
     const anchor = e.target.closest('[data-anchor]');
-    if (!anchor) return;
+    if (!anchor || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    history.replaceState(null, '', `#${anchor.dataset.anchor}`);
+    bookmark(anchor.dataset.anchor);
   });
 
   // ---- Card bookmarks ----
-  // Clicking or tapping a card puts its #id in the address bar so the link can
-  // be copied, without jumping the page. Links, buttons and text selection
-  // inside the card keep working as before.
+  // Clicking or tapping a card puts its share address, p/<id>/, in the address
+  // bar so the link can be copied, without leaving or jumping the page. Links,
+  // buttons and text selection inside the card keep working as before.
+  function bookmark(id) {
+    history.replaceState(null, '', projectUrl(id) + location.search);
+  }
+
   function markCard(card) {
     document.querySelectorAll('.is-target').forEach(c => c.classList.remove('is-target'));
     if (card) card.classList.add('is-target');
@@ -1195,6 +1085,7 @@
     if (id && showcaseEl.getAttribute('data-view') === 'gallery') {
       const item = document.querySelector(`.gcard-item[data-card="${CSS.escape(id)}"]`);
       if (item) {
+        bookmark(id);
         markCard(item);
         item.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
         openProject(id, item.querySelector('[data-open]'));
@@ -1203,6 +1094,7 @@
     }
     const card = id && document.getElementById(id);
     if (!card || !card.matches('article.card')) { markCard(null); return; }
+    bookmark(id);
     const slide = card.closest('.carousel-slide');
     const carousel = slide && slide.closest('[data-carousel]');
     if (carousel && carousel.goToSlide) {
@@ -1216,7 +1108,7 @@
     scope.addEventListener('click', e => {
       const open = e.target.closest('[data-open]');
       if (open) {
-        history.replaceState(null, '', `#${open.dataset.open}`);
+        bookmark(open.dataset.open);
         markCard(open.parentNode);
         openProject(open.dataset.open, open);
         return;
@@ -1224,17 +1116,19 @@
       const card = e.target.closest('article.card[id]');
       if (!card) return;
       const anchor = e.target.closest('a.anchor');
+      if (anchor && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
       if (!anchor && e.target.closest('a, button, input, textarea, select')) return;
       if (!anchor && String(window.getSelection())) return;
       e.preventDefault();
-      history.replaceState(null, '', `#${card.id}`);
+      bookmark(card.id);
       markCard(card);
     });
 
     window.addEventListener('hashchange', () => showCard(decodeURIComponent(location.hash.slice(1)), true));
 
     // The cards arrive after the page loads, so the browser's own jump to
-    // #id has already missed them: do it now.
+    // #id has already missed them: do it now. A share page arrives here as #id,
+    // and showCard swaps that for the p/<id>/ address.
     showCard(decodeURIComponent(location.hash.slice(1)), false);
   }
 
@@ -1379,14 +1273,10 @@
       const res = await fetch('./README.md', { cache: 'no-cache' });
       if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
       const md = await res.text();
-      const categories = parse(md);
-      // Pin "Featured" to the top, and don't shuffle it.
-      categories.sort((a, b) => {
-        const af = a.name.toLowerCase() === 'featured' ? 0 : 1;
-        const bf = b.name.toLowerCase() === 'featured' ? 0 : 1;
-        return af - bf;
-      });
+      // Featured comes first and keeps its order; the themes are shuffled.
+      const categories = parseReadme(md);
       categories.forEach(c => {
+        c.projects.forEach(p => { if (p.image) p.image.src = resolve(p.image.src); });
         if (c.name.toLowerCase() !== 'featured') shuffle(c.projects);
       });
       if (!categories.length) {
