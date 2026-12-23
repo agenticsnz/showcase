@@ -454,3 +454,7 @@ One-paragraph description of what it does.
 - Format: PNG or JPG
 - File name: `{project-name}.png` in the `/screenshots` folder
 - Add the image reference right after your project title
+
+### Share link
+
+Once your entry is merged, your project gets its own share page at `showcase.agentics.org.nz/p/your-project-name/`, made from your entry automatically. A link to it previews with your project's name, first paragraph and screenshot, and opens your card on the showcase. You don't need to add anything for it.
