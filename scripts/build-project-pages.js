@@ -43,7 +43,8 @@ function plainText(md) {
 
 function page(project) {
   const url = `${SITE}p/${project.id}/`;
-  const title = `${project.name} | ${SITE_NAME} Showcase`;
+  // Preview cards show this as their heading, e.g. "Agentics NZ Showcase | A Colour".
+  const title = `${SITE_NAME} Showcase | ${project.name}`;
   const description = plainText(project.tagline || project.fields.description || '')
     || 'A project built by the Agentics NZ community using AI agents.';
   const image = project.image ? new URL(project.image.src, SITE).href : FALLBACK_IMAGE;
@@ -65,13 +66,13 @@ function page(project) {
 
 <meta property="og:site_name" content="${e(SITE_NAME)}" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="${e(project.name)}" />
+<meta property="og:title" content="${e(title)}" />
 <meta property="og:description" content="${e(description)}" />
 <meta property="og:url" content="${e(url)}" />
 <meta property="og:image" content="${e(image)}" />
 <meta property="og:image:alt" content="${e(imageAlt)}" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="${e(project.name)}" />
+<meta name="twitter:title" content="${e(title)}" />
 <meta name="twitter:description" content="${e(description)}" />
 <meta name="twitter:image" content="${e(image)}" />
 
